@@ -1,6 +1,5 @@
 "use client";
-import { useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { downloadUrl } from "./var";
 
@@ -12,36 +11,17 @@ type VideoPreviewProps = {
 // backend base URL. nginx serves ./videos at /downloads/<fileName>.
 export function VideoPreview({ fileName }: VideoPreviewProps) {
   const src = downloadUrl(fileName);
-  const [isSaving, setIsSaving] = useState(false);
 
-  const handleDownload = async () => {
-    setIsSaving(true);
-
-    try {
-      // Fetching into a blob is what makes the browser save the file instead of
-      // opening it in a new tab: the `download` attribute is ignored on
-      // cross-origin URLs.
-      const response = await fetch(src);
-      if (!response.ok) {
-        throw new Error(`Download failed with status ${response.status}`);
-      }
-
-      const objectUrl = URL.createObjectURL(await response.blob());
-      const link = document.createElement("a");
-      link.href = objectUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      // Give the browser a moment to start the save before releasing the blob.
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
-    } catch {
-      // If the cross-origin fetch is blocked, fall back to the browser.
-      window.open(src, "_blank", "noopener,noreferrer");
-    } finally {
-      setIsSaving(false);
-    }
+  const handleDownload = () => {
+    // Click a real link to the file so the browser's own download manager
+    // streams it (progress, pause/resume) instead of us buffering the whole
+    // video in memory and handing it over only after the fetch has finished.
+    const link = document.createElement("a");
+    link.href = src;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
 
   return (
@@ -59,16 +39,11 @@ export function VideoPreview({ fileName }: VideoPreviewProps) {
       <Button
         type="button"
         onClick={handleDownload}
-        disabled={isSaving}
         className="w-full"
         aria-label={`Download ${fileName}`}
       >
-        {isSaving ? (
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
-        ) : (
-          <Download className="w-4 h-4 mr-2" aria-hidden="true" />
-        )}
-        {isSaving ? "Preparing download..." : "Download video"}
+        <Download className="w-4 h-4 mr-2" aria-hidden="true" />
+        Download video
       </Button>
 
       <p className="text-xs text-center break-all text-gray-500 dark:text-gray-400">
